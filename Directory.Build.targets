@@ -1,0 +1,9 @@
+<Project>
+  <!-- C# Dev Kit 11.12.10 injects a .NET 10 project-cache task into VS Code terminals.
+       Skip only that cache when building with the .NET 8 SDK. -->
+  <PropertyGroup Condition="$(NETCoreSdkVersion.StartsWith('8.')) and
+                            $(CustomAfterMicrosoftCommonTargets.Contains('ms-dotnettools.csdevkit-11.12.10-')) and
+                            $(CustomAfterMicrosoftCommonTargets.EndsWith('Microsoft.NET.ProjectData.targets'))">
+    <EnableProjectDataOnBuild>false</EnableProjectDataOnBuild>
+  </PropertyGroup>
+</Project>
