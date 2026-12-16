@@ -6,7 +6,7 @@ public class User
 {
     public Guid Id { get; set; }
     public string Email { get; private set; }
-    public string HashedPassword { get; set; }
+    public string HashedPassword { get; private set; }
     public Role Role { get; set; }
     public string? FullName { get; set; }
     public List<RefreshToken> RefreshTokens { get; set; }
