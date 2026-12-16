@@ -35,7 +35,7 @@ public class AdmissionService : IAdmissionService
 
     public async Task<GetAdmissionDto> CreateAdmissison(CreateAdmisisonDto dto)
     {
-        var n = _options.N;
+        var n = _options.MaxAdmissionsPerApplicant;
         var admisionCount = _db.Admissions.Count(a => a.ApplicantId == dto.UserId);
         if (admisionCount == n)
             throw new InvalidOperationException($"max count of admisions is  {n}");
@@ -230,7 +230,7 @@ public class AdmissionService : IAdmissionService
         if (admission.Status == AdmisionStatus.Closed)
             throw new InvalidOperationException("Admission is closed");
         
-        var n = _options.N;
+        var n = _options.MaxAdmissionsPerApplicant;
         if (dto.Priority > n || dto.Priority < 1)
             throw new InvalidOperationException($"minimum priority is {n} and maximum priority is 1");
         admission.Priority = dto.Priority;
