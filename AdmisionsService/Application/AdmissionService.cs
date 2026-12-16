@@ -266,7 +266,6 @@ public class AdmissionService : IAdmissionService
     {
         //айди документов абитуриента
         var educationIds = educations.Select(e => e.EducationTypeId).ToList();
-        //айди уровень обр программы
         var programEducationLevelId = program.EducationLevel.Id;
         //айди уровней образования доступные для абитуриентов с его документами
         var documentIds = documentTypes
