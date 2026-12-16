@@ -69,7 +69,6 @@ public class AdmissionService : IAdmissionService
             throw new InvalidOperationException("Applications can only be submitted to programs of the same education level");
         }
         
-        // проверка уровня образования абитуриента
         if (!CheckEducationLevel(educations,program,documentTypes))
         {
             throw new InvalidOperationException("Applicant education level does not meet program requirements");
