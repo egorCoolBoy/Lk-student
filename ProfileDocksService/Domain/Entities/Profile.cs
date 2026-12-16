@@ -7,15 +7,15 @@ public class Profile
 {
     [Key]
     public Guid UserId { get; private set; }
-    public string? FirstName { get; set; }
-    public string? LastName { get; set; }
-    public string? Patronymic { get; set; }
-    public string? PhoneNumber { get; set; }
-    public DateTime? BirthDate { get; set; }
-    public Gender? Gender { get; set; }
-    public string? Citizenship { get; set; }
+    public string? FirstName { get; private set; }
+    public string? LastName { get; private set; }
+    public string? Patronymic { get; private set; }
+    public string? PhoneNumber { get; private set; }
+    public DateTime? BirthDate { get; private set; }
+    public Gender? Gender { get; private set; }
+    public string? Citizenship { get; private set; }
     public DateTime CreatedAt { get; private set; }
-    public DateTime? UpdatedAt { get; set; }
+    public DateTime? UpdatedAt { get; private set; }
 
     public Profile(Guid userId)
     {
