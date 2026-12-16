@@ -24,7 +24,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<IManagerFacultyService, ManagerFacultyService>();
 builder.Services.AddScoped<IAdmissionService, AdmissionService>();
 
-builder.Services.Configure<NOptions>(builder.Configuration.GetSection("NOptions"));
+builder.Services.Configure<AdmissionOptions>(builder.Configuration.GetSection("NOptions"));
 builder.Services.Configure<DocksApi>(builder.Configuration.GetSection("DocksApi"));
 builder.Services.AddHttpClient<IDocumentAPI, DocumentAPI>((sp, client) =>
 {

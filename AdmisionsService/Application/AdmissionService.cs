@@ -269,7 +269,7 @@ public class AdmissionService : IAdmissionService
         //айди документов абитуриента
         var educationIds = educations.Select(e => e.EducationTypeId).ToList();
         //айди уровень обр программы
-        var programsEducationsIds = program.EducationLevel.Id;
+        var programEducationLevelId = program.EducationLevel.Id;
         //айди уровней образования доступные для абитуриентов с его документами
         var documentIds = documentTypes
             .Where(x => educationIds.Contains(x.Id))
@@ -278,7 +278,7 @@ public class AdmissionService : IAdmissionService
                     .Concat(x.NextEducationLevels.Select(n => n.Id)))
             .Distinct()
             .ToList();
-        return documentIds.Contains(programsEducationsIds);
+        return documentIds.Contains(programEducationLevelId);
     }
 
     private GetAdmissionDto AdmisisonMapper(Admission admission)
