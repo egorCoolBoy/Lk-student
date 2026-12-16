@@ -1,6 +1,6 @@
 ﻿namespace AdmisionsService.Infrastructure;
 
-public class NOptions
+public class AdmissionOptions
 {
     public int N { get; set; }
 }
