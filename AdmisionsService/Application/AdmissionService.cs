@@ -57,7 +57,7 @@ public class AdmissionService : IAdmissionService
         var educations = await educationTask;
         var documentTypes = await documentTypeTask;
 
-        //проверка что заявки поданы на программу с одинаковым уровнем обрзования
+        
         var currentProgramEducationLevelId = program.EducationLevel.Id;
 
         var hasDifferentEducationLevel = await _db.Admissions
