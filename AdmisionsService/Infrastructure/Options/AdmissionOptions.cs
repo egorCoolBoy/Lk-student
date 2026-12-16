@@ -2,5 +2,5 @@
 
 public class AdmissionOptions
 {
-    public int N { get; set; }
+    public int MaxAdmissionsPerApplicant { get; set; }
 }
