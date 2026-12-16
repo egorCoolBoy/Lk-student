@@ -19,11 +19,11 @@ public class AdmissionService : IAdmissionService
     private readonly IUsersServiceApi _usersService;
     private readonly IDocumentAPI _documentService;
     private readonly IDirectoriesAPI _directoriesService;
-    private readonly NOptions _options;
+    private readonly AdmissionOptions _options;
     private readonly IPublishEndpoint _publish;
 
     public AdmissionService(AppDbContext db, IUsersServiceApi usersService, IDocumentAPI documentService,
-        IDirectoriesAPI directoriesService, IOptions<NOptions> options,IPublishEndpoint publish)
+        IDirectoriesAPI directoriesService, IOptions<AdmissionOptions> options,IPublishEndpoint publish)
     {
         _db = db;
         _usersService = usersService;
