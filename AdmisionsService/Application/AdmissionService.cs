@@ -74,7 +74,6 @@ public class AdmissionService : IAdmissionService
             throw new InvalidOperationException("Applicant education level does not meet program requirements");
         }
         
-        //Создание заявки
         var admission = new Admission()
         {
             ProgramId = program.Id,
