@@ -21,17 +21,7 @@ public class PassportService : IPassportService
     {
         return await _db.PassportDocuments
             .Where(p => p.UserId == userId)
-            .Select(p => new GetPassportDto
-            {
-                Id = p.Id,
-                UserId = p.UserId,
-                Series = p.Series,
-                Number = p.Number,
-                IssuedBy = p.IssuedBy,
-                IssuedDate = p.IssuedDate,
-                CreatedAt = p.CreatedAt,
-                UpdatedAt = p.UpdatedAt
-            })
+            .Select(p => MapToGetPassportDto(p))
             .ToListAsync();
     }
 
@@ -39,17 +29,7 @@ public class PassportService : IPassportService
     {
         var passport = await _db.PassportDocuments
             .Where(p => p.Id == passportId)
-            .Select(p => new GetPassportDto
-            {
-                Id = p.Id,
-                UserId = p.UserId,
-                Series = p.Series,
-                Number = p.Number,
-                IssuedBy = p.IssuedBy,
-                IssuedDate = p.IssuedDate,
-                CreatedAt = p.CreatedAt,
-                UpdatedAt = p.UpdatedAt
-            })
+            .Select(p => MapToGetPassportDto(p))
             .FirstOrDefaultAsync();
 
         if (passport == null)
@@ -72,17 +52,7 @@ public class PassportService : IPassportService
         _db.PassportDocuments.Add(passport);
         await _db.SaveChangesAsync();
 
-        return new GetPassportDto
-        {
-            Id = passport.Id,
-            UserId = passport.UserId,
-            Series = passport.Series,
-            Number = passport.Number,
-            IssuedBy = passport.IssuedBy,
-            IssuedDate = passport.IssuedDate,
-            CreatedAt = passport.CreatedAt,
-            UpdatedAt = passport.UpdatedAt
-        };
+        return MapToGetPassportDto(passport);
     }
 
     public async Task<GetPassportDto> UpdatePassport(Guid passportId, UpdatePassportDto dto)
@@ -104,17 +74,7 @@ public class PassportService : IPassportService
         
         await _db.SaveChangesAsync();
 
-        return new GetPassportDto
-        {
-            Id = passport.Id,
-            UserId = passport.UserId,
-            Series = passport.Series,
-            Number = passport.Number,
-            IssuedBy = passport.IssuedBy,
-            IssuedDate = passport.IssuedDate,
-            CreatedAt = passport.CreatedAt,
-            UpdatedAt = passport.UpdatedAt
-        };
+        return MapToGetPassportDto(passport);
     }
 
     public async Task DeletePassport(Guid passportId)
@@ -133,5 +93,20 @@ public class PassportService : IPassportService
 
         _db.PassportDocuments.Remove(passport);
         await _db.SaveChangesAsync();
+    }
+
+    private static GetPassportDto MapToGetPassportDto(PassportDocument passport)
+    {
+        return new GetPassportDto
+        {
+            Id = passport.Id,
+            UserId = passport.UserId,
+            Series = passport.Series,
+            Number = passport.Number,
+            IssuedBy = passport.IssuedBy,
+            IssuedDate = passport.IssuedDate,
+            CreatedAt = passport.CreatedAt,
+            UpdatedAt = passport.UpdatedAt
+        };
     }
 }
