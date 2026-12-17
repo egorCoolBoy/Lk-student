@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using UsersService;
 using UsersService.Application.Users.Queries;
 using UsersService.Application.Users.UsersCommands;
@@ -18,13 +19,13 @@ namespace Presentation.Controllers;
 [Route("api/auth")]
 public class UsersController : ControllerBase
 {
-    private const int RefreshTokenLifetimeDays = 30;
-
     private readonly IUsersService _usersService;
+    private readonly JwtOptions _jwtOptions;
 
-    public UsersController(IUsersService usersService)
+    public UsersController(IUsersService usersService, IOptions<JwtOptions> jwtOptions)
     {
         _usersService = usersService;
+        _jwtOptions = jwtOptions.Value;
     }
 
     [HttpPost("register")]
@@ -87,7 +88,7 @@ public class UsersController : ControllerBase
             HttpOnly = true,
             Secure = false,
             SameSite = SameSiteMode.Strict,
-            Expires = DateTime.UtcNow.AddDays(RefreshTokenLifetimeDays)
+            Expires = DateTime.UtcNow.AddMinutes(_jwtOptions.RefreshTokenLifetimeMinutes)
         });
 
         var response = new LoginResponce()
@@ -168,7 +169,7 @@ public class UsersController : ControllerBase
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Expires = DateTime.UtcNow.AddDays(RefreshTokenLifetimeDays)
+            Expires = DateTime.UtcNow.AddMinutes(_jwtOptions.RefreshTokenLifetimeMinutes)
         });
 
         return Ok(new RefreshTokenResponce()
