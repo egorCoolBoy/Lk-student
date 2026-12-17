@@ -13,7 +13,6 @@ using UsersService.Domain.Entities;
 using UsersService.Infrastructure;
 using UsersService.Infrastructure.Broker;
 using UsersService.Infrastructure.Hash;
-using UsersService.Presentation.ExceptionMiddleware;
 using UsersService.Presentation.Validators;
 var builder = WebApplication.CreateBuilder(args);
 
