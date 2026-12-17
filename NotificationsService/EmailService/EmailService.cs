@@ -1,5 +1,4 @@
 ﻿using Contracts;
-using NotificationsService.Dto;
 
 namespace NotificationsService.EmailService;
 
@@ -43,16 +42,6 @@ public class EmailService : IEmailService
         await SendEmailAsync(toEmail, subject, body);
     }
 
-    public async Task SendDirectoryChangedEmailAsync(List<ProgramChangeEmailDto> programChangeEmailDto)
-    {
-        var subject = "Изменение приемной кампании";
-        foreach (var item in programChangeEmailDto)
-        {
-            string body = $"Здравствуйте, {item.Email}, программу которую вы выбрали больше нет: {item.Program}";
-            await SendEmailAsync(item.Email, subject, body);
-        }
-        
-    }
     private async Task SendEmailAsync(string toEmail, string subject, string body)
     {
         using var client = new SmtpClient(_settings.Host, _settings.Port)
