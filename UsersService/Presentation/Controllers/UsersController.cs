@@ -18,6 +18,8 @@ namespace Presentation.Controllers;
 [Route("api/auth")]
 public class UsersController : ControllerBase
 {
+    private const int RefreshTokenLifetimeDays = 30;
+
     private readonly IUsersService _usersService;
 
     public UsersController(IUsersService usersService)
@@ -85,7 +87,7 @@ public class UsersController : ControllerBase
             HttpOnly = true,
             Secure = false,
             SameSite = SameSiteMode.Strict,
-            Expires = DateTime.UtcNow.AddDays(30)
+            Expires = DateTime.UtcNow.AddDays(RefreshTokenLifetimeDays)
         });
 
         var response = new LoginResponce()
@@ -166,7 +168,7 @@ public class UsersController : ControllerBase
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Expires = DateTime.UtcNow.AddDays(30)
+            Expires = DateTime.UtcNow.AddDays(RefreshTokenLifetimeDays)
         });
 
         return Ok(new RefreshTokenResponce()
