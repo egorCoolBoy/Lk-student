@@ -7,7 +7,7 @@ public class EducationDocument
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
     public Guid EducationTypeId { get; private set; }
-    public string EducationName { get; set; }
+    public string EducationName { get; private set; }
     public string LevelName { get; private set; }
     public int LevelId { get; private set; }
     public string Specialty { get; private set; }
