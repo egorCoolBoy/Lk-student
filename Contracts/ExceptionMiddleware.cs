@@ -1,4 +1,6 @@
-﻿namespace UsersService.Presentation.ExceptionMiddleware;
+using Microsoft.AspNetCore.Http;
+
+namespace Contracts;
 
 public class ExceptionMiddleware
 {
@@ -42,5 +44,4 @@ public class ExceptionMiddleware
 
         await context.Response.WriteAsJsonAsync(response);
     }
-    
 }

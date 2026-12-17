@@ -15,7 +15,6 @@ using ProfileDocksService.Infrastructure.AppDbContext;
 using ProfileDocksService.Infrastructure.Consumers;
 using ProfileDocksService.Presentation.Implementations;
 using ProfileDocksService.Presentation.Options;
-using UsersService.Presentation.ExceptionMiddleware;
 using Contracts;
 
 var builder = WebApplication.CreateBuilder(args);

@@ -5,7 +5,6 @@ using AdmisionsService.Application.ManagerFacultyService;
 using AdmisionsService.Infrastructure;
 using AdmisionsService.Infrastructure.AppDbContext;
 using AdmisionsService.Infrastructure.Implementations;
-using AdmisionsService.Presentation.ExecptionMiddleware;
 using Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
