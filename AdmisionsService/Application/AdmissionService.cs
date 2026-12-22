@@ -36,62 +36,39 @@ public class AdmissionService : IAdmissionService
     public async Task<GetAdmissionDto> CreateAdmissison(CreateAdmisisonDto dto)
     {
         var maxAdmissionCount = _options.MaxAdmissionsPerApplicant;
-        var admisionCount = _db.Admissions.Count(a => a.ApplicantId == dto.UserId);
-        if (admisionCount == maxAdmissionCount)
+        if (await HasReachedAdmissionLimitAsync(dto.UserId, maxAdmissionCount))
             throw new InvalidOperationException($"max count of admisions is  {maxAdmissionCount}");
-        
-        if (dto.Priority > maxAdmissionCount || dto.Priority < 1)
+
+        if (IsPriorityOutOfRange(dto.Priority, maxAdmissionCount))
             throw new InvalidOperationException($"minimum priority is {maxAdmissionCount} and maximum priority is 1");
 
+        var (program, profile, educations, documentTypes) = await LoadAdmissionDataAsync(dto);
 
-
-        var programTask = _directoriesService.GetProgramByIdAsync(dto.ProgramId);
-        var profileTask = _documentService.GetProfileAsync(dto.UserId);
-        var educationTask = _documentService.GetDocxAsync(dto.UserId);
-        var documentTypeTask = _directoriesService.GetEducationDocumentTypeAsync();
-
-        await Task.WhenAll(programTask, profileTask,educationTask,documentTypeTask);
-
-        var program = await programTask;
-        var profile = await profileTask;
-        var educations = await educationTask;
-        var documentTypes = await documentTypeTask;
-
-        
-        var currentProgramEducationLevelId = program.EducationLevel.Id;
-
-        var hasDifferentEducationLevel = await _db.Admissions
-            .Where(a => a.ApplicantId == dto.UserId)
-            .AnyAsync(a => a.EducationLevelId != currentProgramEducationLevelId);
-
-        if (hasDifferentEducationLevel)
+        if (await HasDifferentEducationLevelsAsync(dto.UserId, program.EducationLevel.Id))
         {
             throw new InvalidOperationException("Applications can only be submitted to programs of the same education level");
         }
         
-        if (!CheckEducationLevel(educations,program,documentTypes))
+        if (CheckEducationLevel(educations,program,documentTypes))
         {
             throw new InvalidOperationException("Applicant education level does not meet program requirements");
         }
         
-        var admission = new Admission()
-        {
-            ProgramId = program.Id,
-            ProgramName = program.Name,
-            EducationLevelId = program.EducationLevel.Id,
-            EducationLevel = program.EducationLevel.Name,
-            FacultyId = program.Faculty.Id,
-            FacultyName = program.Faculty.Name,
-            ApplicantId = dto.UserId,
-            ApplicantFullName = profile.LastName + " " + profile.FirstName + " " + profile.Patronymic,
-            Priority = dto.Priority,
-        };
+        var admission = new Admission(
+            dto.UserId,
+             $"{profile.LastName} {profile.FirstName} {profile.Patronymic}",
+            program.Id,
+            program.Name,
+            program.Faculty.Id,
+            program.Faculty.Name,
+            program.EducationLevel.Id,
+            program.EducationLevel.Name,
+            dto.Priority);
         
         await _db.Admissions.AddAsync(admission);
         await _db.SaveChangesAsync();
         
         return AdmisisonMapper(admission);
-        
     }
 
     public async Task DeleteAdmissison(DeleteAdmission dto)
@@ -260,6 +237,37 @@ public class AdmissionService : IAdmissionService
         var admissions =  await _db.Admissions.Where(x => x.ApplicantId == id).ToListAsync();
         return AdmisisonMapper(admissions);
     }
+
+    private async Task<bool> HasReachedAdmissionLimitAsync(Guid applicantId, int limit)
+    {
+        var count = await _db.Admissions.CountAsync(a => a.ApplicantId == applicantId);
+        return count == limit;
+    }
+
+    private static bool IsPriorityOutOfRange(int priority, int maxPriority)
+    {
+        return priority < 1 || priority > maxPriority;
+    }
+
+    private async Task<(ProgramDto Program, GetProfileDto Profile,
+        List<EducationDocxDto> Educations, List<EducationDocumentTypesDto> DocumentTypes)>
+        LoadAdmissionDataAsync(CreateAdmisisonDto dto)
+    {
+        var programTask = _directoriesService.GetProgramByIdAsync(dto.ProgramId);
+        var profileTask = _documentService.GetProfileAsync(dto.UserId);
+        var educationTask = _documentService.GetDocxAsync(dto.UserId);
+        var documentTypeTask = _directoriesService.GetEducationDocumentTypeAsync();
+
+        await Task.WhenAll(programTask, profileTask, educationTask, documentTypeTask);
+        return (await programTask, await profileTask, await educationTask, await documentTypeTask);
+    }
+
+    private Task<bool> HasDifferentEducationLevelsAsync(Guid applicantId, int educationLevelId)
+    {
+        return _db.Admissions.AnyAsync(a =>
+            a.ApplicantId == applicantId &&
+            a.EducationLevelId != educationLevelId);
+    }
     
     
     static public bool CheckEducationLevel(List<EducationDocxDto>educations, ProgramDto program,List<EducationDocumentTypesDto> documentTypes)
@@ -275,7 +283,7 @@ public class AdmissionService : IAdmissionService
                     .Concat(x.NextEducationLevels.Select(n => n.Id)))
             .Distinct()
             .ToList();
-        return documentIds.Contains(programEducationLevelId);
+        return !documentIds.Contains(programEducationLevelId);
     }
 
     private GetAdmissionDto AdmisisonMapper(Admission admission)
