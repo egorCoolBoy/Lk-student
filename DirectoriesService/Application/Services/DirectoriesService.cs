@@ -61,7 +61,7 @@ public class DirectoriesService : IDirectoriesService
 				data.Faculties,
 				data.EducationLevels);
 
-			var statistic = CreateStatistic(data);
+			var statistic = data.CreateStatistic();
 
 			_context.DirectoryImportStatistics.Add(statistic);
 
@@ -76,9 +76,8 @@ public class DirectoriesService : IDirectoriesService
 			throw;
 		}
 	}
-	
-	
-	private  class DirectoriesData
+
+	private class DirectoriesData
 	{
 		public required List<EducationLevelDto> EducationLevels { get; init; }
 
@@ -87,7 +86,24 @@ public class DirectoriesService : IDirectoriesService
 		public required List<FacultyDto> Faculties { get; init; }
 
 		public required List<ProgramDto> Programs { get; init; }
+
+		public ImportedDirectroriesStatistic CreateStatistic()
+		{
+			return new ImportedDirectroriesStatistic
+			{
+				Id = Guid.NewGuid(),
+				ImportTime = DateTime.UtcNow,
+				Imported = new ImportedDirectories
+				{
+					EducationLevels = EducationLevels.Count,
+					DocumentTypes = EducationDocuments.Count,
+					Faculties = Faculties.Count,
+					Programs = Programs.Count
+				}
+			};
+		}
 	}
+
 	private async Task<DirectoriesData> LoadDirectoriesAsync()
 	{
 		var educationLevelsTask = _kreosoftApi.GetEducationLevels();
@@ -205,23 +221,4 @@ public class DirectoriesService : IDirectoriesService
 
 		await _context.Programs.AddRangeAsync(entities);
 	}
-	private static ImportedDirectroriesStatistic CreateStatistic(
-		DirectoriesData data)
-	{
-		return new ImportedDirectroriesStatistic
-		{
-			Id = Guid.NewGuid(),
-			ImportTime = DateTime.UtcNow,
-			Imported = new ImportedDirectories
-			{
-				EducationLevels = data.EducationLevels.Count,
-				DocumentTypes = data.EducationDocuments.Count,
-				Faculties = data.Faculties.Count,
-				Programs = data.Programs.Count
-			}
-		};
-	}
-
-	
-	
 }
