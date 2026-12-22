@@ -145,7 +145,7 @@ public class UserService : IUsersService
         var storedToken = await _dbContext.RefreshTokens
             .FirstOrDefaultAsync(x => x.Token == command.RefreshToken);
 
-        if (storedToken == null || storedToken.IsRevoked || storedToken.ExpiresAt < DateTime.UtcNow)
+        if (storedToken == null || !storedToken.IsActive())
             throw new InvalidOperationException("Invalid refresh token");
 
         var user = await _dbContext.Users.FindAsync(storedToken.UserId);

@@ -35,4 +35,9 @@ public class RefreshToken
     {
         return DateTime.UtcNow > ExpiresAt;
     }
+
+    public bool IsActive()
+    {
+        return !IsRevoked && !IsExpired();
+    }
 }
