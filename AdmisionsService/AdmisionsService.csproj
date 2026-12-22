@@ -22,6 +22,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <InternalsVisibleTo Include="GetAdmissions.Tests" />
       <ProjectReference Include="..\Contracts\Contracts.csproj" />
     </ItemGroup>
     

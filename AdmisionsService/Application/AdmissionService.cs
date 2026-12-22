@@ -132,56 +132,10 @@ public class AdmissionService : IAdmissionService
     public async Task<List<GetAdmissionDto>> GetAdmissions(AdmissionsQueryParams p)
     {
         var query = _db.Admissions.AsQueryable();
-        
-        if (!string.IsNullOrWhiteSpace(p.Search))
-        {
-            var search = p.Search.Trim().ToLower();
 
-            query = query.Where(x =>
-                x.ApplicantFullName.ToLower().Contains(search));
-        }
-        
-        if (p.ProgramId.HasValue)
-        {
-            query = query.Where(x => x.ProgramId == p.ProgramId);
-        }
-        
-        if (p.FacultyIds != null && p.FacultyIds.Count > 0)
-        {
-            query = query.Where(x => p.FacultyIds.Contains(x.FacultyId));
-        }
-        
-        if (p.Status.HasValue)
-        {
-            query = query.Where(x => x.Status == p.Status);
-        }
-        
-        if (p.OnlyWithoutManager)
-        {
-            query = query.Where(x => x.ManagerId == null);
-        }
-        else
-        {
-            query = query.Where(x => x.ManagerId != null);
-        }
-
-        if (p.ManagerId.HasValue)
-        {
-            query = query.Where(x => x.ManagerId == p.ManagerId);
-        }
-        
-        query = p.SortByUpdatedAt?.ToLower() switch
-        {
-            "asc"  => query.OrderBy(x => x.UpdatedAt),
-            "desc" => query.OrderByDescending(x => x.UpdatedAt),
-            _      => query.OrderByDescending(x => x.UpdatedAt)
-        };
-        
-        var skip = (p.Page - 1) * p.PageSize;
-
-        query = query
-            .Skip(skip)
-            .Take(p.PageSize);
+        query = AdmissionQuery.ApplyFilters(query, p);
+        query = AdmissionQuery.ApplySorting(query, p);
+        query = AdmissionQuery.ApplyPagination(query, p);
 
         return AdmisisonMapper(await query.ToListAsync());
     }
