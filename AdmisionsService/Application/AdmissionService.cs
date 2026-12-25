@@ -39,9 +39,6 @@ public class AdmissionService : IAdmissionService
         if (await HasReachedAdmissionLimitAsync(dto.UserId, maxAdmissionCount))
             throw new InvalidOperationException($"max count of admisions is  {maxAdmissionCount}");
 
-        if (IsPriorityOutOfRange(dto.Priority, maxAdmissionCount))
-            throw new InvalidOperationException($"minimum priority is {maxAdmissionCount} and maximum priority is 1");
-
         var (program, profile, educations, documentTypes) = await LoadAdmissionDataAsync(dto);
 
         if (await HasDifferentEducationLevelsAsync(dto.UserId, program.EducationLevel.Id))
@@ -49,7 +46,7 @@ public class AdmissionService : IAdmissionService
             throw new InvalidOperationException("Applications can only be submitted to programs of the same education level");
         }
         
-        if (CheckEducationLevel(educations,program,documentTypes))
+        if (!CheckEducationLevel(educations,program,documentTypes))
         {
             throw new InvalidOperationException("Applicant education level does not meet program requirements");
         }
@@ -63,7 +60,7 @@ public class AdmissionService : IAdmissionService
             program.Faculty.Name,
             program.EducationLevel.Id,
             program.EducationLevel.Name,
-            dto.Priority);
+            dto.Priority, maxAdmissionCount);
         
         await _db.Admissions.AddAsync(admission);
         await _db.SaveChangesAsync();
@@ -88,24 +85,18 @@ public class AdmissionService : IAdmissionService
         if (admission == null)
             throw new KeyNotFoundException("Admission not found");
         
-        if (admission.ManagerId.HasValue)
-            throw new InvalidOperationException("admission already has manager");
-        
         var checkFaculty = await _db.ManagerFaculties.FirstOrDefaultAsync(mf=>mf.ManagerId == dto.ManagerId);
         if(checkFaculty == null)
             throw new KeyNotFoundException("Faculty not found");
-        if (checkFaculty.FacultyId != admission.FacultyId)
-            throw new KeyNotFoundException("different faculties");
         
         var manager = await _usersService.GetManagerAsync(dto.ManagerId);
-        admission.ManagerId = manager.Id;
-        admission.ManagerFullName = manager.FullName;
+        admission.AssignManager(manager.Id, manager.FullName, checkFaculty.FacultyId);
         var message = new ManagerTookApplicant()
         {
             ApplicantId = admission.ApplicantId,
-            ManagerId = admission.ManagerId.Value,
+            ManagerId = manager.Id,
             ApplicantName = admission.ApplicantFullName,
-            ManagerName = admission.ManagerFullName,
+            ManagerName = manager.FullName,
             ProgramName = admission.ProgramName,
         };
         await _publish.Publish(message);
@@ -121,9 +112,8 @@ public class AdmissionService : IAdmissionService
         if (admission == null)
             throw new KeyNotFoundException("Admission not found");
         
-        var manager = await _usersService.GetManagerAsync(dto.ManagerId);
-        admission.ManagerId = null;
-        admission.ManagerFullName = null;
+        await _usersService.GetManagerAsync(dto.ManagerId);
+        admission.UnassignManager();
         await _db.SaveChangesAsync();
        
         return AdmisisonMapper(admission);
@@ -156,13 +146,7 @@ public class AdmissionService : IAdmissionService
         if (admission == null)
             throw new KeyNotFoundException("Admission not found");
         
-        if (admission.Status == AdmisionStatus.Closed)
-            throw new InvalidOperationException("Admission is closed");
-        
-        var maxAdmissionCount = _options.MaxAdmissionsPerApplicant;
-        if (dto.Priority > maxAdmissionCount || dto.Priority < 1)
-            throw new InvalidOperationException($"minimum priority is {maxAdmissionCount} and maximum priority is 1");
-        admission.Priority = dto.Priority;
+        admission.ChangePriority(dto.Priority, _options.MaxAdmissionsPerApplicant);
         await _db.SaveChangesAsync();
         return AdmisisonMapper(admission);
     }
@@ -173,7 +157,7 @@ public class AdmissionService : IAdmissionService
             .FirstOrDefaultAsync();
         if (admission == null)
             throw new KeyNotFoundException("Admission not found");
-        admission.Status = dto.Status;
+        admission.ChangeStatus(dto.Status);
         var message = new AdmissionStatusChanged()
         {
             ApplicantId = admission.ApplicantId,
@@ -196,11 +180,6 @@ public class AdmissionService : IAdmissionService
     {
         var count = await _db.Admissions.CountAsync(a => a.ApplicantId == applicantId);
         return count == limit;
-    }
-
-    private static bool IsPriorityOutOfRange(int priority, int maxPriority)
-    {
-        return priority < 1 || priority > maxPriority;
     }
 
     private async Task<(ProgramDto Program, GetProfileDto Profile,
@@ -237,7 +216,7 @@ public class AdmissionService : IAdmissionService
                     .Concat(x.NextEducationLevels.Select(n => n.Id)))
             .Distinct()
             .ToList();
-        return !documentIds.Contains(programEducationLevelId);
+        return documentIds.Contains(programEducationLevelId);
     }
 
     private GetAdmissionDto AdmisisonMapper(Admission admission)
