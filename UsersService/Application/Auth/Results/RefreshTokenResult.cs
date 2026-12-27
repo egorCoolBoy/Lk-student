@@ -1,4 +1,4 @@
-﻿namespace UsersService.Application.Users.UsersResults;
+﻿namespace UsersService.Application.Auth.Results;
 
 public class RefreshTokenResult
 {

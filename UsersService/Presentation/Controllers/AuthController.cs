@@ -1,0 +1,178 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using UsersService.Application.Auth;
+using UsersService.Application.Auth.Commands;
+using UsersService.Domain;
+using UsersService.Presentation.DTO;
+using UsersService.Presentation.DTO.ChangeEmail;
+using UsersService.Presentation.DTO.ChangePassword;
+using UsersService.Presentation.DTO.Login;
+using UsersService.Presentation.DTO.RefreshToken;
+using Contracts;
+
+namespace Presentation.Controllers;
+
+[ApiController]
+[Route("api/auth")]
+public class AuthController : ControllerBase
+{
+    private readonly IAuthService _authService;
+    private readonly JwtOptions _jwtOptions;
+
+    public AuthController(IAuthService authService, IOptions<JwtOptions> jwtOptions)
+    {
+        _authService = authService;
+        _jwtOptions = jwtOptions.Value;
+    }
+
+    [HttpPost("register")]
+    public async Task<IActionResult> Post(RegisterRequest request)
+    {
+        var command = new RegisterCommand()
+        {
+            Email = request.Email,
+            Password = request.Password,
+            Role = request.Role,
+            FullName = request.FullName
+        };
+
+        var result = await _authService.RegisterAsync(command);
+
+        var responce = new RegisterResponce()
+        {
+            UserId = result.UserId,
+        };
+
+        return Ok(responce);
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost("register/manager")]
+    public async Task<IActionResult> Post(RegisterManagerRequest request)
+    {
+        var command = new RegisterManagerCommand()
+        {
+            Email = request.Email,
+            Password = request.Password,
+            Role = Role.Manager,
+            FullName = request.FullName
+        };
+
+        var result = await _authService.RegisterManagerAsync(command);
+
+        var responce = new RegisterResponce()
+        {
+            UserId = result.UserId,
+        };
+
+        return Ok(responce);
+    }
+
+    [HttpPost("login")]
+    public async Task<IActionResult> Login(LoginRequest request)
+    {
+        var command = new LoginCommand()
+        {
+            Email = request.Email,
+            Password = request.Password
+        };
+
+        var result = await _authService.LoginAsync(command);
+
+        Response.Cookies.Append("refreshToken", result.RefreshToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = false,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTime.UtcNow.AddMinutes(_jwtOptions.RefreshTokenLifetimeMinutes)
+        });
+
+        var response = new LoginResponce()
+        {
+            UserId = result.UserId,
+            Email = result.Email,
+            Role = result.Role,
+            AccessToken = result.AccessToken
+        };
+
+        return Ok(response);
+    }
+
+    [Authorize]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout()
+    {
+        var refreshToken = Request.Cookies["refreshToken"];
+
+        if (!string.IsNullOrEmpty(refreshToken))
+        {
+            await _authService.LogoutAsync(new LogoutCommand
+            {
+                RefreshToken = refreshToken
+            });
+        }
+        Response.Cookies.Delete("refreshToken");
+
+        return Ok();
+    }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
+    {
+        var command = new ChangePasswordCommand()
+        {
+            UserId = User.GetUserId(),
+            CurrentPassword = request.CurrentPassword,
+            NewPassword = request.NewPassword
+        };
+
+        await _authService.ChangePasswordAsync(command);
+
+        return NoContent();
+    }
+
+    [Authorize]
+    [HttpPost("change-email")]
+    public async Task<IActionResult> ChangeEmail(ChangeEmailRequest request)
+    {
+        var userId = User.GetUserId();
+
+        var command = new ChangeEmailCommand
+        {
+            UserId = userId,
+            NewEmail = request.NewEmail,
+            Password = request.Password
+        };
+        await _authService.ChangeEmailAsync(command);
+        return Ok();
+    }
+
+    [HttpPost("refresh")]
+    public async Task<IActionResult> Refresh()
+    {
+        var refreshToken = Request.Cookies["refreshToken"];
+
+        if (string.IsNullOrEmpty(refreshToken))
+            return Unauthorized();
+
+        var result = await _authService.RefreshTokenAsync(new RefreshTokenCommand
+        {
+            RefreshToken = refreshToken
+        });
+
+        Response.Cookies.Append("refreshToken", result.RefreshToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTime.UtcNow.AddMinutes(_jwtOptions.RefreshTokenLifetimeMinutes)
+        });
+
+        return Ok(new RefreshTokenResponce()
+        {
+            AccessToken = result.AccessToken
+        });
+    }
+}

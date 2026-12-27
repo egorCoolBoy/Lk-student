@@ -7,6 +7,7 @@ using FluentValidation.AspNetCore;
 using MassTransit;
 using Microsoft.IdentityModel.Tokens;
 using UsersService;
+using UsersService.Application.Auth;
 using UsersService.Application.Hash;
 using UsersService.Application.JWT;
 using UsersService.Domain.Entities;
@@ -45,7 +46,8 @@ builder.Services.AddMassTransit(x =>
     });
     
 });
-builder.Services.AddScoped<IUsersService, UserService >();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUsersService, UserService>();
 builder.Services.AddScoped<IPasswordHash, PasswordHash>();
 builder.Services.AddScoped<IJwtProvider, JwtProvider>();
 builder.Services.Configure<JwtOptions>(

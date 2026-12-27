@@ -1,6 +1,6 @@
 ﻿using UsersService.Domain;
 using Contracts;
-namespace UsersService.Application.Users.UsersResults;
+namespace UsersService.Application.Auth.Results;
 
 public class LoginResult
 {

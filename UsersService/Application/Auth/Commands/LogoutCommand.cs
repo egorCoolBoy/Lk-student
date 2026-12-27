@@ -1,4 +1,4 @@
-﻿namespace UsersService.Application.Users.UsersCommands;
+﻿namespace UsersService.Application.Auth.Commands;
 
 public class LogoutCommand
 {

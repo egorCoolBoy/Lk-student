@@ -1,6 +1,6 @@
 ﻿using UsersService.Domain;
 using Contracts;
-namespace UsersService.Application.Users.UsersCommands;
+namespace UsersService.Application.Auth.Commands;
 
 public class RegisterCommand
 {
